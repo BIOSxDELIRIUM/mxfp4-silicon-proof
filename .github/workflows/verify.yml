@@ -1,0 +1,12 @@
+name: Lean 4 Verify
+on: [push, pull_request]
+jobs:
+  lean-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+      - run: lake build
+      - run: lake env lean Proofs.lean
+      - run: lake env lean ExtendedProofs.lean
+      - run: lake env lean Mxfp4Swar32Proof.lean

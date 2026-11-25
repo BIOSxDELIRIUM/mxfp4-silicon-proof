@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "device": "Apple M5 Pro",
+  "words": 1048576,
+  "iters": 30,
+  "seed": 0,
+  "kernels": {
+    "lut": {
+      "median_ms": 0.2635416603880003,
+      "min_ms": 0.11104166333097965,
+      "gbps": 144.2310105508113,
+      "match": true
+    },
+    "swar": {
+      "median_ms": 0.22066666861064732,
+      "min_ms": 0.11716666631400585,
+      "gbps": 172.254741684925,
+      "match": true
+    }
+  },
+  "speedup_swar_vs_lut": 1.1942975441071404
+}

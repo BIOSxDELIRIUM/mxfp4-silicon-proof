@@ -1,0 +1,15 @@
+.lake/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+*.olean
+*.ilean
+*.trace
+*.dylib
+*.metallib
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.pdf

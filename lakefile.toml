@@ -1,0 +1,19 @@
+name = "mxfp4_silicon_proof"
+version = "0.2.0"
+defaultTargets = ["Mxfp4Spec", "Proofs", "ExtendedProofs", "Mxfp4Swar32Proof"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "Mxfp4Spec"
+
+[[lean_lib]]
+name = "Proofs"
+
+[[lean_lib]]
+name = "ExtendedProofs"
+
+[[lean_lib]]
+name = "Mxfp4Swar32Proof"
