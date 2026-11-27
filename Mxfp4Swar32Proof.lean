@@ -1,4 +1,3 @@
-import Lean.Elab.Frontend
 import Std.Tactic.BVDecide
 import Proofs
 
@@ -6,11 +5,10 @@ import Proofs
 # Native 32-Bit `uint` 2-Lane SWAR `MXFP4` Unpacker & Production Bug Witnesses
 
 Extends `mxfp4_silicon_proof` (`Proofs.lean` + `ExtendedProofs.lean`) with 5 additional
-machine-checked theorems (`24` total declarations, `0 sorry`, `0` custom axioms):
+machine-checked public theorems (`24` public theorems + `1` `private theorem` helper = `25` Lean `theorem` declarations, `0 sorry`, `0` custom axioms):
 1. `mxfp4_swar32_unpack2_universal_bit_identity`: universal `BitVec 32` 2-lane SWAR exactness
    across all `2^16 = 65,536` `(packed2, scale)` inputs against canonical
-   `Mxfp4SiliconProof.mxfp4ToFp16` (native 32-bit `uint` ALU path, `1.89x` faster than 64-bit
-   `ulong` SWAR on Apple M5 Pro GPU; checked via `Std.Tactic.BVDecide` LRAT reflection).
+   `Mxfp4SiliconProof.mxfp4ToFp16` (full Binary16 RNE 32-bit `BitVec 32` circuit, checked via `Std.Tactic.BVDecide` LRAT reflection; distinct from the FP32-accumulating pre-scaled `2^-13 * E2M1` Metal GEMV path).
 2. `mxfp4_swar32_zero_cross_lane_interference`: universal cross-lane isolation for 32-bit SWAR.
 3. Three **pure-kernel** (`[propext, Quot.sound]`, zero `_native.bv_decide.ax_*`, zero
    `Lean.trustCompiler`) constructive witnesses formalizing live OCP MX v1.0 / FP8-E4M3 spec

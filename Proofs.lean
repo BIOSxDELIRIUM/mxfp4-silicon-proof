@@ -1,26 +1,5 @@
-import Lean.Elab.Frontend
 import Std.Tactic.BVDecide
-
-open Lean Elab Command in
-elab "include_sibling " fn:str : command => do
-  let fileName ← getFileName
-  let dir := (System.FilePath.mk fileName).parent.getD "."
-  let path := dir / fn.getString
-  let src ← IO.FS.readFile path
-  let env ← getEnv
-  let inputCtx := Parser.mkInputContext src path.toString
-  let (_, parserState, msgs) ← Parser.parseHeader inputCtx
-  if msgs.hasErrors then
-    throwError "Header parse failure in {path}"
-  let cmdState : State := { env, maxRecDepth := defaultMaxRecDepth, messages := msgs }
-  let s ← IO.processCommands inputCtx parserState cmdState
-  for m in s.commandState.messages.toList do
-    logMessage m
-  if s.commandState.messages.hasErrors then
-    throwError "Elaboration error in {path}"
-  setEnv s.commandState.env
-
-include_sibling "Mxfp4Spec.lean"
+import Mxfp4Spec
 
 attribute [bv_normalize]
   Mxfp4SiliconProof.fp16CanonicalNaN
@@ -62,7 +41,7 @@ for corner laws and constructive bug falsifiers; zero `sorry`, zero custom axiom
    - `mxfp4_swar_unpack4_universal_bit_identity` (`∀ packed4 : BitVec 16, ∀ scale : BitVec 8`)
    - `nvfp4_swar_unpack4_universal_bit_identity` (`∀ packed4 : BitVec 16, ∀ scale : BitVec 8`)
 2. **Corner-Case & Zero-Cross-Lane-Interference Invariants**
-3. **3 Constructive Production-Bug Falsifier Theorems (`bv_decide` witnesses)**
+3. **3 Constructive Production-Bug Falsifier Theorems (`decide` pure-kernel witnesses)**
 -/
 
 namespace Mxfp4SiliconProofs

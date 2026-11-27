@@ -1,4 +1,3 @@
-import Lean.Elab.Frontend
 import Std.Tactic.BVDecide
 import Proofs
 

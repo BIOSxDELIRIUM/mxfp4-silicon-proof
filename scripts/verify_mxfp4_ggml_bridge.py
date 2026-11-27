@@ -28,7 +28,7 @@ def split_half_32_to_packed4(qs16: bytes) -> List[int]:
 
     First 4 groups carry el[0..15] (low nibbles of qs[0..15]);
     Next 4 groups carry el[16..31] (high nibbles of qs[0..15]).
-    Zero LUT, zero branches: pure bit-packing matching Metal shader spec §2.1.
+    Zero LUT, zero branches: pure bit-packing matching METAL_LLAMACPP_BRIDGE_SPEC.md §2.2.
     """
     assert len(qs16) == 16
     low_groups: List[int] = []

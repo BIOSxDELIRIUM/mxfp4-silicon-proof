@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: MIT
  * mxfp4_swar_ggml.h — Header-only zero-LUT, zero-branch 64-bit SWAR dequantizer
- * for OCP MXFP4 (E2M1 x E8M0) and NVFP4 (E2M1 x FP8-E4M3) -> IEEE-754 Binary16.
- * Formally verified bit-for-bit in Lean 4.33.1 (`Proofs.lean` + `ExtendedProofs.lean`).
+ * for OCP MXFP4 (E2M1 x E8M0) and signed FP8-E4M3 NVFP4 (E2M1 x FP8-E4M3) -> IEEE-754 Binary16.
+ * Algorithmic BitVec specification verified in Lean 4.33.1 (`Proofs.lean` + `ExtendedProofs.lean`);
+ * this header is compiled and tested directly in C99 by `verify_all.py` across `4,096` scalar states
+ * per format and `131,072` mixed-lane packed4 blocks (`metal/mxfp4_swar_ggml.metal` hosts standalone MXFP4 Metal kernels;
+ * GPU sweeps in `verify_all.py` compile the embedded kernels in `mxfp4_swar_metal.py`).
  */
 #ifndef MXFP4_SWAR_GGML_H
 #define MXFP4_SWAR_GGML_H

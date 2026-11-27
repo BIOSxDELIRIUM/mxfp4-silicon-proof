@@ -1,12 +1,13 @@
 cff-version: 1.2.0
-title: "MXFP4-SILICON-PROOF: Machine-Checked Bit-Exact 64-Bit SWAR Unpackers for OCP MXFP4 and NVFP4 on Apple Silicon"
-message: "If you use these Lean 4 formal proofs, ARM64/Metal SWAR kernels, or ggml-metal bridge specifications, please cite this artifact."
+title: "MXFP4-SILICON-PROOF: Machine-Checked Bit-Exact 64-Bit and 32-Bit SWAR Dequantization, Differential Bug Discovery, and Apple Silicon Metal Kernels for OCP MXFP4 and NVFP4"
+message: "If you use these Lean 4 formal proofs, ARM64/Metal SWAR kernels, or differential conformance checks, please cite this artifact."
 type: software
 authors:
-  - family-names: "BIOS Research Lab"
-    given-names: "Ernesto"
+  - name: "Ernesto (BIOS Research Lab)"
+    alias: "BIOSxDELIRIUM"
+repository-code: "https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof"
 version: "0.2.0"
-date-released: "2026-11-24"
+date-released: "2026-11-27"
 license: MIT
 keywords:
   - formal-verification
