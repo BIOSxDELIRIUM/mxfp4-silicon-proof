@@ -1,0 +1,89 @@
+diff --git a/mlx/ops.cpp b/mlx/ops.cpp
+index e0bc716..8f1b5a3 100644
+--- a/mlx/ops.cpp
++++ b/mlx/ops.cpp
+@@ -5639,12 +5639,14 @@ array fp_dequantize(
+           : array(1.0f, out_type);
+       scales = multiply(from_fp8(scales, out_type, s), inv_scale_enc, s);
+     } else {
++      // Compute in float32, the E8M0 scale range does not fit in float16.
+       auto nan_mask = equal(scales, array(uint8_t(0xFF), scales.dtype()), s);
+-      scales = subtract(astype(scales, out_type, s), array(127, out_type), s);
+-      scales = power(array(2.0f, out_type), scales, s);
+-      scales = where(nan_mask, array(NAN, out_type), scales, s);
++      scales = subtract(astype(scales, float32, s), array(127.0f), s);
++      scales = power(array(2.0f), scales, s);
++      scales = where(nan_mask, array(NAN), scales, s);
+     }
+-    return {reshape(multiply(out, scales, s), wshape, s)};
++    out = astype(multiply(out, scales, s), out_type, s);
++    return {reshape(out, wshape, s)};
+   };
+ 
+   if (s.device == Device::gpu) {
+diff --git a/python/tests/test_quantized.py b/python/tests/test_quantized.py
+index 8af7fa0..184c872 100644
+--- a/python/tests/test_quantized.py
++++ b/python/tests/test_quantized.py
+@@ -9,6 +9,7 @@ from itertools import product
+ 
+ import mlx.core as mx
+ import mlx_tests
++import numpy as np
+ 
+ 
+ def is_m1_mac():
+@@ -206,6 +207,53 @@ class TestQuantized(mlx_tests.MLXTestCase):
+         rel = mx.abs(amax - mx.max(mx.abs(w_hat), axis=1)) / amax
+         self.assertLess(mx.max(rel).item(), 0.0626)
+ 
++    def test_mx_dequantize_float16_all_scales(self):
++        # Every element code with every E8M0 scale. Each product is exact in
++        # float64, so numpy rounds it once to float16.
++        e2m1 = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0])
++        e2m1 = np.tile(np.concatenate([e2m1, -e2m1]), 2)
++        v = np.arange(128)
++        e4m3 = np.where(v < 8, v / 512, np.ldexp(1 + (v & 7) / 8, (v >> 3) - 7))
++        e4m3[127] = np.nan
++        e4m3 = np.concatenate([e4m3, -e4m3])
++        scale = np.ldexp(1.0, np.arange(256) - 127).reshape(-1, 1)
++        scale[255] = np.nan
++
++        fp4_q = mx.array([[0x76543210, 0xFEDCBA98] * 2] * 256, dtype=mx.uint32)
++        fp8_q = mx.array(np.tile(np.arange(256, dtype=np.uint8), (256, 1)))
++        fp8_q = fp8_q.view(mx.uint32)
++
++        for mode, w_q, values in [("mxfp4", fp4_q, e2m1), ("mxfp8", fp8_q, e4m3)]:
++            groups = values.size // 32
++            scales = np.repeat(np.arange(256, dtype=np.uint8), groups)
++            scales = mx.array(scales.reshape(256, groups))
++            with np.errstate(over="ignore"):
++                expected = (values * scale).astype(np.float16)
++            w = mx.dequantize(w_q, scales, mode=mode, dtype=mx.float16, stream=mx.cpu)
++            w = np.array(w)
++            valid = ~np.isnan(expected)
++            self.assertTrue(np.isnan(w[~valid]).all())
++            self.assertTrue(
++                np.array_equal(
++                    w.view(np.uint16)[valid], expected.view(np.uint16)[valid]
++                )
++            )
++
++    def test_nvfp4_dequantize_global_scale_dtype(self):
++        w_q = mx.zeros((1, 4), dtype=mx.uint32)
++        scales = mx.zeros((1, 2), dtype=mx.uint8)
++        global_scale = mx.array(1.0)
++        for dtype in [mx.float16, mx.bfloat16, mx.float32]:
++            w = mx.dequantize(
++                w_q,
++                scales,
++                mode="nvfp4",
++                global_scale=global_scale,
++                dtype=dtype,
++                stream=mx.cpu,
++            )
++            self.assertEqual(w.dtype, dtype)
++
+     def test_nvfp4_quantize_dequantize(self):
+         lut = mx.array(
+             [

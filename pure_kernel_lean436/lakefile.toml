@@ -1,6 +1,6 @@
 name = "mxfp4_silicon_proof"
 version = "0.2.0"
-defaultTargets = ["Mxfp4Spec", "Proofs", "ExtendedProofs", "Mxfp4Swar32Proof"]
+defaultTargets = ["Mxfp4Spec", "Proofs", "ExtendedProofs", "Mxfp4Swar32Proof", "Mlx0325CpuF16BugProof", "Mlx0325PatchProof"]
 
 [leanOptions]
 autoImplicit = false
@@ -18,3 +18,9 @@ name = "ExtendedProofs"
 
 [[lean_lib]]
 name = "Mxfp4Swar32Proof"
+
+[[lean_lib]]
+name = "Mlx0325CpuF16BugProof"
+
+[[lean_lib]]
+name = "Mlx0325PatchProof"
