@@ -32,6 +32,16 @@ header { display: flex; align-items: center; justify-content: space-between; min
 .download, .pin { border: 1px solid var(--line); border-radius: 4px; padding: 7px 11px; font: 12px var(--mono); gap: 8px }
 .download:hover, .pin:hover, select:hover { border-color: #858e87; background: var(--subtle) }
 .download svg, .pin svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6 }
+.nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.nav-link { border: 1px solid var(--line); border-radius: 4px; padding: 7px 11px; font: 12px var(--mono); color: var(--text); text-decoration: none }
+.nav-link:hover { border-color: #858e87; background: var(--subtle) }
+.quickstart { margin: 0 0 18px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; gap: 10px }
+.qs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.qs-cmd { flex: 1; min-width: 240px; padding: 9px 12px; background: #0c0e0f; border: 1px solid #2b3030; border-radius: 4px; font: 12px/1.4 var(--mono); color: #e6ece7; overflow-x: auto; white-space: nowrap }
+.qs-copy { border: 1px solid var(--red); color: var(--text); background: rgba(255,102,90,.12); border-radius: 4px; padding: 8px 14px; font: 12px var(--mono); white-space: nowrap }
+.qs-copy:hover { background: rgba(255,102,90,.24) }
+.qs-plain { font-size: 13px; color: #c4c9c3; line-height: 1.5 }
+.qs-plain b { color: var(--text); font-weight: 560 }
 .hero { display: grid; grid-template-columns: minmax(310px, 1fr) minmax(460px, .97fr); gap: 6%; align-items: end; padding: 38px 0 32px }
 .meta, .tiny, .axis, .renderer { font: 10px/1.35 var(--mono); letter-spacing: .085em; text-transform: uppercase; color: var(--muted) }
 .meta { gap: 12px; flex-wrap: wrap }
@@ -145,7 +155,11 @@ footer { display: flex; justify-content: space-between; align-items: baseline; g
 <div class="wrap">
 <header>
   <div class="brand"><span class="mark" aria-hidden="true"></span><span>Silicon proof</span><span class="slash">/</span><span>MXFP4</span></div>
-  <button class="download" id="download"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v8m-3-3 3 3 3-3M2 10v3h12v-3"/></svg>Export matrix JSON</button>
+  <div class="nav-links">
+    <a class="nav-link" href="https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof" target="_blank" rel="noopener">GitHub Repo</a>
+    <a class="nav-link" href="https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof/blob/main/pr_patches/mlx_0325_mxfp4_cpu_fp32_promotion.patch" target="_blank" rel="noopener">+6/−4 C++ Patch</a>
+    <button class="download" id="download"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v8m-3-3 3 3 3-3M2 10v3h12v-3"/></svg>Export matrix JSON</button>
+  </div>
 </header>
 <main>
   <section class="hero" aria-labelledby="title">
@@ -161,6 +175,13 @@ footer { display: flex; justify-content: space-between; align-items: baseline; g
         <button class="path" data-mode="gpu" aria-pressed="false" style="--accent:var(--gpu)"><b></b><span>GPU · FP32</span></button>
         <button class="path" data-mode="fix" aria-pressed="false" style="--accent:#d9e2d6"><b></b><span>Promoted · FP16</span></button>
       </div>
+    </div>
+  </section>
+  <section class="quickstart" aria-label="Quick local verification">
+    <div class="qs-plain"><b>In plain English:</b> Apple MLX 0.32.5 silently turns <b>0 × 2¹⁶ → NaN</b> (should be 0), <b>0.5 × 2¹⁶ → ∞</b> (should be 32,768), and small subnormals into <b>0</b> on CPU and GPU <code>mx.vmap</code> (244 faults in MXFP4, 1,350 in MXFP8). Click <b>Promoted · FP16</b> above to see the 6-line float32 fix drop faults to <b>0</b>, or check your own Mac in 10 seconds:</div>
+    <div class="qs-row">
+      <code class="qs-cmd" id="qs-cmd">uvx --from "git+https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof.git" --with mlx mxfp4-audit</code>
+      <button class="qs-copy" id="qs-copy" type="button">Copy command</button>
     </div>
   </section>
   <div class="section">
@@ -479,6 +500,14 @@ $('download').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([rawMatrix], {type:'application/json'}));
   const a = document.createElement('a'); a.href = url; a.download = 'mlx_0325_4096_matrix.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+const qsCopy = $('qs-copy');
+if (qsCopy) qsCopy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('qs-cmd').textContent.trim());
+    qsCopy.textContent = 'Copied!';
+    setTimeout(() => { qsCopy.textContent = 'Copy command'; }, 1600);
+  } catch (_) {}
 });
 new ResizeObserver(view).observe(stage);
 setMode('cpu', false);

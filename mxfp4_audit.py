@@ -196,8 +196,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("-" * 72)
         if report["total_mismatches"] > 0:
             print(f"STATUS: {report['status']} ({report['total_mismatches']} bit/dtype faults)")
-            print("Fix patch (+6/-4 LOC): https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof/blob/main/pr_patches/mlx_0325_mxfp4_cpu_fp32_promotion.patch")
-            print("Interactive fault map: https://biosxdelirium.github.io/mxfp4-silicon-proof/")
+            print("Why: MLX computes E8M0 scale 2^(s-127) directly in float16: 0*2^16 -> NaN, 0.5*2^16 -> inf (should be 32768), subnormals -> 0.")
+            print("Fix (+6/-4 LOC in mlx/ops.cpp): https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof/blob/main/pr_patches/mlx_0325_mxfp4_cpu_fp32_promotion.patch")
+            print("Interactive fault map:          https://biosxdelirium.github.io/mxfp4-silicon-proof/")
         else:
             print("STATUS: PASS (0 mismatches against exact IEEE-754 Binary16 RNE oracle)")
     return 0 if report["total_mismatches"] == 0 else 2
