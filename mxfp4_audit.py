@@ -177,7 +177,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         report = run_audit(include_mxfp8=not args.fast)
     except ModuleNotFoundError:
-        sys.stderr.write("error: mlx is not installed in this Python environment (try: pip install mlx)\n")
+        sys.stderr.write(
+            "error: mlx is not installed in this Python environment.\n"
+            "Run with your mlx venv python, or zero-setup via uvx:\n"
+            '  uvx --from "git+https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof.git" --with mlx mxfp4-audit\n'
+        )
         return 1
 
     if args.json:

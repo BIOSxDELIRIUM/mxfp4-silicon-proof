@@ -1,10 +1,12 @@
 # `mxfp4_silicon_proof` — Machine-Checked OCP `MXFP4` & `NVFP4` SWAR Arithmetic and Differential Conformance Proofs (Lean 4.33.1)
 
-> **Interactive Fault Map (Live):** [The Red Wall — 244 Apple MLX 0.32.5 MXFP4 CPU FP16 Faults](https://biosxdelirium.github.io/mxfp4-silicon-proof/) · **10-Second Local Check on Any Mac with MLX:**
+> **Interactive Fault Map (Live):** [The Red Wall — 244 Apple MLX 0.32.5 MXFP4 CPU FP16 Faults](https://biosxdelirium.github.io/mxfp4-silicon-proof/) · **10-Second Local Check on Any Mac (zero manual venv setup with `uvx`, or pipe into any Python that has `mlx`):**
+> ```bash
+> uvx --from "git+https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof.git" --with mlx mxfp4-audit
+> ```
+> Or inside an existing `mlx` Python environment (`python3 -m pip install "git+https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof.git"`):
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/BIOSxDELIRIUM/mxfp4-silicon-proof/main/mxfp4_audit.py | python3 -
-> # or install CLI:
-> pip install "git+https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof.git" && mxfp4-audit
 > ```
 
 Formal **Lean 4.33.1** bit-vector specification and machine-checked verification (**25 theorems** total: **24 public theorems** across `Proofs.lean`, `ExtendedProofs.lean`, and `Mxfp4Swar32Proof.lean` plus `1` `private theorem packFp16x4_lane1` in `Proofs.lean`; `0 sorry`, `0` custom `axiom`, `0` user-invoked `native_decide`) paired with zero-LUT, zero-branch C99/ARM64 and Apple Metal SWAR decoders and differential conformance testing for **OCP Microscaling (`MX`) v1.0** (`E2M1 × E8M0`) and signed **`FP8-E4M3` `NVFP4`** (`E2M1 × FP8-E4M3`).
