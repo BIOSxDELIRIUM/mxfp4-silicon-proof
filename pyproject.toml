@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mxfp4-silicon-proof"
+version = "0.3.0"
+description = "Machine-checked OCP MXFP4/NVFP4 SWAR proofs, zero-LUT C99/Metal headers, and one-command MLX precision auditor."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Ernesto (BIOS Research Lab)" }]
+keywords = ["mxfp4", "nvfp4", "mlx", "apple-silicon", "metal", "lean4", "formal-verification", "quantization"]
+
+[project.urls]
+Homepage = "https://biosxdelirium.github.io/mxfp4-silicon-proof/"
+Repository = "https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof"
+
+[project.scripts]
+mxfp4-audit = "mxfp4_audit:main"
+
+[tool.setuptools]
+py-modules = ["mxfp4_audit", "mxfp4_swar_metal"]

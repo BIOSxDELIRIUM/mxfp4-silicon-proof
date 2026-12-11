@@ -1,5 +1,12 @@
 # `mxfp4_silicon_proof` — Machine-Checked OCP `MXFP4` & `NVFP4` SWAR Arithmetic and Differential Conformance Proofs (Lean 4.33.1)
 
+> **Interactive Fault Map (Live):** [The Red Wall — 244 Apple MLX 0.32.5 MXFP4 CPU FP16 Faults](https://biosxdelirium.github.io/mxfp4-silicon-proof/) · **10-Second Local Check on Any Mac with MLX:**
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/BIOSxDELIRIUM/mxfp4-silicon-proof/main/mxfp4_audit.py | python3 -
+> # or install CLI:
+> pip install "git+https://github.com/BIOSxDELIRIUM/mxfp4-silicon-proof.git" && mxfp4-audit
+> ```
+
 Formal **Lean 4.33.1** bit-vector specification and machine-checked verification (**25 theorems** total: **24 public theorems** across `Proofs.lean`, `ExtendedProofs.lean`, and `Mxfp4Swar32Proof.lean` plus `1` `private theorem packFp16x4_lane1` in `Proofs.lean`; `0 sorry`, `0` custom `axiom`, `0` user-invoked `native_decide`) paired with zero-LUT, zero-branch C99/ARM64 and Apple Metal SWAR decoders and differential conformance testing for **OCP Microscaling (`MX`) v1.0** (`E2M1 × E8M0`) and signed **`FP8-E4M3` `NVFP4`** (`E2M1 × FP8-E4M3`).
 
 **MLX 0.32.5 on Apple M5 Pro.** CPU FP16 dequantization differs from exact rounding on 244 of 4,080 finite-scale inputs. Computing the product in FP32 and then casting to FP16 matches all 4,096 inputs, including signed zero and the NaN scale. [Interactive fault map](artifacts/mlx_0325_red_wall.html) · [Lean 4.36 proof](pure_kernel_lean436/Mlx0325CpuF16BugProof.lean) · [M5 measurements and kernel receipts](artifacts/mlx_0325_verification.md)
