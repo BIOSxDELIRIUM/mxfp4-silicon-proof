@@ -11,7 +11,7 @@
 
 Formal **Lean 4.33.1** bit-vector specification and machine-checked verification (**25 theorems** total: **24 public theorems** across `Proofs.lean`, `ExtendedProofs.lean`, and `Mxfp4Swar32Proof.lean` plus `1` `private theorem packFp16x4_lane1` in `Proofs.lean`; `0 sorry`, `0` custom `axiom`, `0` user-invoked `native_decide`) paired with zero-LUT, zero-branch C99/ARM64 and Apple Metal SWAR decoders and differential conformance testing for **OCP Microscaling (`MX`) v1.0** (`E2M1 × E8M0`) and signed **`FP8-E4M3` `NVFP4`** (`E2M1 × FP8-E4M3`).
 
-**Still present in MLX 0.33.0** (released 18 December 2026). Measured on 22 December 2026 on an Apple M5 Pro: the same 244 of 4,096 `mxfp4` inputs and 1,350 of 65,536 `mxfp8` inputs differ on the CPU FP16 path. GPU dequantization to FP16 is exact, so models that run on the GPU are not affected. [Audit report](artifacts/mlx_0330_audit.json)
+**Still present in MLX 0.33.0** (released 18 December 2026). Measured on 22 December 2026 on an Apple M5 Pro: the same 244 of 4,096 `mxfp4` inputs and 1,350 of 65,536 `mxfp8` inputs differ on the CPU FP16 path. A plain GPU call is exact, but `mx.vmap` on the GPU runs the same fallback and shows the same faults. These are edge cases: in the published gpt-oss-20b weights all 597 million scale bytes lie between 115 and 136, where every value is decoded correctly. [Audit report](artifacts/mlx_0330_audit.json)
 
 ```python
 import mlx.core as mx
