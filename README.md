@@ -11,6 +11,18 @@
 
 Formal **Lean 4.33.1** bit-vector specification and machine-checked verification (**25 theorems** total: **24 public theorems** across `Proofs.lean`, `ExtendedProofs.lean`, and `Mxfp4Swar32Proof.lean` plus `1` `private theorem packFp16x4_lane1` in `Proofs.lean`; `0 sorry`, `0` custom `axiom`, `0` user-invoked `native_decide`) paired with zero-LUT, zero-branch C99/ARM64 and Apple Metal SWAR decoders and differential conformance testing for **OCP Microscaling (`MX`) v1.0** (`E2M1 × E8M0`) and signed **`FP8-E4M3` `NVFP4`** (`E2M1 × FP8-E4M3`).
 
+**Still present in MLX 0.33.0** (released 18 December 2026). Measured on 22 December 2026 on an Apple M5 Pro: the same 244 of 4,096 `mxfp4` inputs and 1,350 of 65,536 `mxfp8` inputs differ on the CPU FP16 path. GPU dequantization to FP16 is exact, so models that run on the GPU are not affected. [Audit report](artifacts/mlx_0330_audit.json)
+
+```python
+import mlx.core as mx
+w = mx.zeros((1, 4), dtype=mx.uint32)   # 32 mxfp4 values, all zero
+s = mx.array([[143]], dtype=mx.uint8)   # scale 2**(143-127) = 65536
+for stream in (mx.cpu, mx.gpu):
+    print(mx.dequantize(w, s, group_size=32, bits=4, mode="mxfp4", dtype=mx.float16, stream=stream)[0, :4].tolist())
+# CPU: [nan, nan, nan, nan]
+# GPU: [0.0, 0.0, 0.0, 0.0]
+```
+
 **MLX 0.32.5 on Apple M5 Pro.** CPU FP16 dequantization differs from exact rounding on 244 of 4,080 finite-scale inputs. Computing the product in FP32 and then casting to FP16 matches all 4,096 inputs, including signed zero and the NaN scale. [Interactive fault map](artifacts/mlx_0325_red_wall.html) · [Lean 4.36 proof](pure_kernel_lean436/Mlx0325CpuF16BugProof.lean) · [M5 measurements and kernel receipts](artifacts/mlx_0325_verification.md)
 
 **The float32 patch, measured.** A change of 6 added and 4 removed lines in the `fp_dequantize` CPU fallback of MLX v0.32.5 was built from source and measured on the same machine: CPU FP16 mismatches go from 244 to 0 of 4,096 for `mxfp4` and from 1,350 to 0 of 65,536 for `mxfp8`, and no other cell of the measured matrix changes. The fallback also runs under `mx.vmap` on the GPU stream, where the same 244 `mxfp4` mismatches go to 0. The same cast makes `nvfp4` with a global scale return the requested dtype on the CPU. The 16 GPU FP32 mismatches are a separate Metal flush-to-zero effect and remain. [Patch](pr_patches/mlx_0325_mxfp4_cpu_fp32_promotion.patch) · [Lean 4.36 patch proof](pure_kernel_lean436/Mlx0325PatchProof.lean) · [Patch measurements and kernel receipts](artifacts/mlx_0325_patch_verification.md)
@@ -128,4 +140,5 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B verify_all.py
 
 - **License:** MIT License ([LICENSE](LICENSE)), Copyright (c) 2026 Ernesto (BIOS Research Lab).
 - **Provenance & Scope:** This is an open-source, standalone formal verification and deterministic arithmetic library with zero external agent-framework dependencies. Earlier specification drafting and verification scripts incorporated AI coding assistance; all formal claims are mechanically verified by Lean 4.33.1 (`lake build` / `#print axioms`) and deterministic hardware/Python verification suites. Upstream runtime bug fixes for external libraries are maintained separately from this repository.
+- **AI use in the MLX 0.33.0 audit:** The run and the note above were made by an AI agent of the lab on 2026-12-22. The five-line script and `mxfp4-audit` reproduce every number.
 - **AI use in the MLX 0.32.5 patch work:** The patch, its two tests, `pr_patches/verify_mlx_fp_dequantize.py`, `pr_patches/bench_cpu_dequantize.py`, `pure_kernel_lean436/Mlx0325PatchProof.lean`, `pure_kernel_lean436/CheckMlx0325Patch.lean` and the verification notes dated 2026-12-11 were written by an AI coding assistant (Claude) and checked by the commands in `artifacts/mlx_0325_patch_verification.md`. The commit carries a `Co-Authored-By` trailer.

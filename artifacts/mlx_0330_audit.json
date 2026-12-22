@@ -1,0 +1,157 @@
+{
+  "mlx_version": "0.33.0",
+  "device": "Apple M5 Pro",
+  "metal_available": true,
+  "checks": {
+    "mxfp4_cpu_fp16": {
+      "states": 4096,
+      "mismatches": 244,
+      "breakdown": {
+        "subnormal_to_zero": 18,
+        "zero_to_nan": 224,
+        "early_overflow": 2
+      },
+      "examples": [
+        {
+          "scale": 100,
+          "code": 7,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        },
+        {
+          "scale": 100,
+          "code": 15,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x8001",
+          "observed_hex": "0x8000"
+        },
+        {
+          "scale": 101,
+          "code": 5,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        }
+      ]
+    },
+    "mxfp4_cpu_fp16_vmap": {
+      "states": 4096,
+      "mismatches": 244,
+      "breakdown": {
+        "subnormal_to_zero": 18,
+        "zero_to_nan": 224,
+        "early_overflow": 2
+      },
+      "examples": [
+        {
+          "scale": 100,
+          "code": 7,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        },
+        {
+          "scale": 100,
+          "code": 15,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x8001",
+          "observed_hex": "0x8000"
+        },
+        {
+          "scale": 101,
+          "code": 5,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        }
+      ]
+    },
+    "mxfp4_gpu_fp16": {
+      "states": 4096,
+      "mismatches": 0,
+      "breakdown": {},
+      "examples": []
+    },
+    "mxfp4_gpu_fp16_vmap": {
+      "states": 4096,
+      "mismatches": 244,
+      "breakdown": {
+        "subnormal_to_zero": 18,
+        "zero_to_nan": 224,
+        "early_overflow": 2
+      },
+      "examples": [
+        {
+          "scale": 100,
+          "code": 7,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        },
+        {
+          "scale": 100,
+          "code": 15,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x8001",
+          "observed_hex": "0x8000"
+        },
+        {
+          "scale": 101,
+          "code": 5,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        }
+      ]
+    },
+    "mxfp8_cpu_fp16": {
+      "states": 65536,
+      "mismatches": 1350,
+      "breakdown": {
+        "subnormal_to_zero": 684,
+        "zero_to_nan": 224,
+        "early_overflow": 442
+      },
+      "examples": [
+        {
+          "scale": 94,
+          "code": 121,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        },
+        {
+          "scale": 94,
+          "code": 122,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        },
+        {
+          "scale": 94,
+          "code": 123,
+          "kind": "subnormal_to_zero",
+          "expected_hex": "0x0001",
+          "observed_hex": "0x0000"
+        }
+      ]
+    },
+    "mxfp8_gpu_fp16": {
+      "states": 65536,
+      "mismatches": 0,
+      "breakdown": {},
+      "examples": []
+    },
+    "nvfp4_cpu_global_scale_dtype": {
+      "states": 3,
+      "mismatches": 2,
+      "details": [
+        "requested=mlx.core.float16 got=mlx.core.float32",
+        "requested=mlx.core.bfloat16 got=mlx.core.float32"
+      ]
+    }
+  },
+  "total_mismatches": 2084,
+  "status": "FAULTS_DETECTED"
+}
