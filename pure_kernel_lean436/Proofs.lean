@@ -100,7 +100,7 @@ private theorem packFp16x4_eq_append (w0 w1 w2 w3 : BitVec 16) :
 
 private theorem packFp16x4_toNat (w0 w1 w2 w3 : BitVec 16) :
     (packFp16x4 w0 w1 w2 w3).toNat =
-      w0.toNat + 65536 * w1.toNat + 4294967296 * w2.toNat + 281474976710656 * w3.toNat := by
+      w0.toNat + 0x1_0000 * w1.toNat + 0x1_0000_0000 * w2.toNat + 0x1_0000_0000_0000 * w3.toNat := by
   rw [packFp16x4_eq_append]
   simp only [BitVec.toNat_cast, BitVec.toNat_append]
   have hw0 : w0.toNat < 2 ^ 16 := w0.isLt
@@ -220,9 +220,9 @@ private theorem packFp16x4_shl {a0 a1 a2 a3 : BitVec 16} {k : BitVec 64}
   simp only [BitVec.shiftLeft_eq', BitVec.toNat_shiftLeft, packFp16x4_toNat, hkt, Nat.shiftLeft_eq]
   rw [Nat.mod_eq_of_lt h0, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2, Nat.mod_eq_of_lt h3]
   have hmul :
-      (a0.toNat + 65536 * a1.toNat + 4294967296 * a2.toNat + 281474976710656 * a3.toNat) * 2 ^ k.toNat =
-      a0.toNat * 2 ^ k.toNat + 65536 * (a1.toNat * 2 ^ k.toNat) +
-        4294967296 * (a2.toNat * 2 ^ k.toNat) + 281474976710656 * (a3.toNat * 2 ^ k.toNat) := by
+      (a0.toNat + 0x1_0000 * a1.toNat + 0x1_0000_0000 * a2.toNat + 0x1_0000_0000_0000 * a3.toNat) * 2 ^ k.toNat =
+      a0.toNat * 2 ^ k.toNat + 0x1_0000 * (a1.toNat * 2 ^ k.toNat) +
+        0x1_0000_0000 * (a2.toNat * 2 ^ k.toNat) + 0x1_0000_0000_0000 * (a3.toNat * 2 ^ k.toNat) := by
     simp only [Nat.add_mul, Nat.mul_assoc]
   rw [hmul]
   rw [Nat.mod_eq_of_lt (by omega : _ < 2 ^ 64)]

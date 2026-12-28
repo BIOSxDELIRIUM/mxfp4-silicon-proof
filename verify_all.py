@@ -3,16 +3,16 @@
 
 Executes six independent hardware + formal verification checks with zero mocks:
   1. Source Hygiene, Import Allowlist & Privacy Gate:
-     Audits all 4 Lean modules (`Mxfp4Spec.lean`, `Proofs.lean`, `ExtendedProofs.lean`,
-     `Mxfp4Swar32Proof.lean`), `include/mxfp4_swar_ggml.h`, `metal/mxfp4_swar_ggml.metal`,
-     `mxfp4_swar_metal.py`, `verify_all.py`, and `README.md` for zero `sorry` / `native_decide` /
-     custom `axiom`, strict import allowlists, `25` Lean `theorem` declarations (`24` public +
-     `1` `private theorem packFp16x4_lane1`), zero `>= 9`-digit runs (`\\d{9,}`), zero host-user
-     path literals, and zero `__pycache__`.
-  2. Lean 4.33.1 Kernel & `#print axioms` Audit (`Proofs.lean`, `ExtendedProofs.lean`, `Mxfp4Swar32Proof.lean`):
-     Verifies `lean --version` is `4.33.1`, compiles all 4 `.lean` files (`< 12s` SLA on `Proofs.lean`),
-     parses `#print axioms` across all `24` public theorems, pins LRAT reflection axioms strictly to
-     the `14` expected `bv_decide` theorems, and verifies the `10` pure-kernel theorems have zero `_native` axioms.
+     Audits all 6 pure-kernel Lean 4.36.0 modules (`Mxfp4Spec.lean`, `Proofs.lean`, `ExtendedProofs.lean`,
+     `Mxfp4Swar32Proof.lean`, `Mlx0325CpuF16BugProof.lean`, `Mlx0325PatchProof.lean`),
+     `include/mxfp4_swar_ggml.h`, `metal/mxfp4_swar_ggml.metal`, `mxfp4_swar_metal.py`, `verify_all.py`,
+     and `README.md` for zero `sorry` / `native_decide` / `bv_decide` / custom `axiom`, strict import
+     allowlists, `41` public Lean theorems (`127` total declarations), zero `>= 9`-digit runs (`\\d{9,}`),
+     zero host-user path literals, and zero `__pycache__`.
+  2. Lean 4.36.0 Pure-Kernel & `#print axioms` Audit:
+     Verifies `lean --version` is `4.36.0`, runs `lake build` and `leanchecker` across all 6 modules,
+     parses `#print axioms` across all `41` public theorems, and enforces strictly standard kernel axioms
+     (`propext`, `Classical.choice`, `Quot.sound` — zero `_native.bv_decide.*`, zero `Lean.trustCompiler`).
   3. Shipped C99 Header (`include/mxfp4_swar_ggml.h`) Compile & Exhaustive Parity Audit:
      Compiles `include/mxfp4_swar_ggml.h` with `/usr/bin/clang -O3 -std=c99 -Wall -Wextra -Werror`
      and verifies `4,096` `MXFP4` + `4,096` `NVFP4` scalar states + `ggml_split_half_*_swar` parity.
@@ -25,8 +25,8 @@ Executes six independent hardware + formal verification checks with zero mocks:
      Sweeps 100% of scalar `(nibble, scale)` states (`4,096` `MXFP4` + `4,096` `NVFP4`) and
      `262,144` packed 4-lane `uint64_t` blocks (`1,048,576` Binary16 lanes), verifying `0` mismatches.
   6. 5/5 Genuine Single-Bit (`Hamming distance == 1`) Hostile SWAR Mutation Rejection Matrix:
-     Confirms unmutated `ProofsMut.lean` passes (`rc == 0`) and Lean 4 `bv_decide` rejects all
-     `5 / 5` single-bit SWAR mutations with explicit counterexamples.
+     Confirms unmutated `ProofsMut.lean` passes (`rc == 0`) and pure-kernel Lean 4.36.0 `decide` rejects all
+     `5 / 5` single-bit SWAR mutations (zero `bv_decide`).
 """
 
 from __future__ import annotations
@@ -57,6 +57,7 @@ FORBIDDEN_LEAN_TOKENS = (
     "sorry",
     "sorryAx",
     "native_decide",
+    "bv_decide",
     "ofReduceBool",
     "trustCompiler",
     "axiom",
@@ -68,10 +69,32 @@ HOST_USER_PATH_RE = re.compile("/" + "Users" + "/")
 
 LEAN_IMPORT_ALLOWLIST: Dict[str, List[str]] = {
     "Mxfp4Spec.lean": [],
-    "Proofs.lean": ["Std.Tactic.BVDecide", "Mxfp4Spec"],
-    "ExtendedProofs.lean": ["Std.Tactic.BVDecide", "Proofs"],
-    "Mxfp4Swar32Proof.lean": ["Std.Tactic.BVDecide", "Proofs"],
+    "Proofs.lean": ["Mxfp4Spec"],
+    "ExtendedProofs.lean": ["Proofs"],
+    "Mxfp4Swar32Proof.lean": ["Proofs"],
+    "Mlx0325CpuF16BugProof.lean": ["Mxfp4Spec"],
+    "Mlx0325PatchProof.lean": ["Mlx0325CpuF16BugProof"],
 }
+
+EXPECTED_MLX0325_PURE_THEOREMS: Tuple[str, ...] = (
+    "Mlx0325.typed_scale_bits",
+    "Mlx0325.zero_becomes_nan",
+    "Mlx0325.half_overflows_at_143",
+    "Mlx0325.cpu_fault_partition",
+    "Mlx0325.subnormal_underflows",
+    "Mlx0325.finite_fault_counts",
+    "Mlx0325.wide_fp32_fix_exact",
+    "Mlx0325.wide_fp32_fix_counts",
+    "Mlx0325.e8m0_scale_fits_fp16",
+    "Mlx0325.e4m3_fits_fp16",
+    "Mlx0325.lut_widening_exact",
+    "Mlx0325.patched_eq_promoted",
+    "Mlx0325.patched_fp16_exact",
+    "Mlx0325.patch_repairs_every_cpu_fault",
+    "Mlx0325.gpu_fault_partition",
+    "Mlx0325.gpu_fault_counts",
+    "Mlx0325.gpu_flush_invisible_in_fp16",
+)
 
 EXPECTED_PROOFS_BV_THEOREMS: Tuple[str, ...] = (
     "Mxfp4SiliconProofs.mxfp4_swar_lane0_eq",
@@ -108,13 +131,16 @@ EXPECTED_SWAR32_PURE_THEOREMS: Tuple[str, ...] = (
     "Mxfp4Swar32Proof.bug_llamacpp_b12631_nvfp4_0x7f_zero_and_0xff_phantom_480",
 )
 
-EXPECTED_BV_THEOREMS: Tuple[str, ...] = (
-    EXPECTED_PROOFS_BV_THEOREMS + EXPECTED_EXTENDED_BV_THEOREMS + EXPECTED_SWAR32_BV_THEOREMS
-)
+EXPECTED_BV_THEOREMS: Tuple[str, ...] = ()
 EXPECTED_PURE_THEOREMS: Tuple[str, ...] = (
-    EXPECTED_PROOFS_PURE_THEOREMS + EXPECTED_SWAR32_PURE_THEOREMS
+    EXPECTED_PROOFS_BV_THEOREMS
+    + EXPECTED_PROOFS_PURE_THEOREMS
+    + EXPECTED_EXTENDED_BV_THEOREMS
+    + EXPECTED_SWAR32_BV_THEOREMS
+    + EXPECTED_SWAR32_PURE_THEOREMS
+    + EXPECTED_MLX0325_PURE_THEOREMS
 )
-EXPECTED_PUBLIC_THEOREMS: Tuple[str, ...] = EXPECTED_BV_THEOREMS + EXPECTED_PURE_THEOREMS
+EXPECTED_PUBLIC_THEOREMS: Tuple[str, ...] = EXPECTED_PURE_THEOREMS
 
 _BV_SHORT_STEMS: Tuple[str, ...] = tuple(decl.split(".", 1)[1] for decl in EXPECTED_BV_THEOREMS)
 BV_DECIDE_LRAT_AXIOM_RE = re.compile(
@@ -133,7 +159,7 @@ def _popcount_u64(val: int) -> int:
     return bin(val).count("1")
 
 
-def _verify_lean_4331(lean_bin: Path, env: Optional[Dict[str, str]] = None) -> str:
+def _verify_lean_436(lean_bin: Path, env: Optional[Dict[str, str]] = None) -> str:
     proc = subprocess.run(
         [str(lean_bin), "--version"],
         cwd=str(HERE),
@@ -144,16 +170,19 @@ def _verify_lean_4331(lean_bin: Path, env: Optional[Dict[str, str]] = None) -> s
         check=False,
     )
     ver_out = ((proc.stdout or "") + (proc.stderr or "")).strip()
-    if proc.returncode != 0 or "4.33.1" not in ver_out:
+    if proc.returncode != 0 or "4.36.0" not in ver_out:
         raise AssertionError(
-            f"Expected Lean 4.33.1 at {lean_bin}, got rc={proc.returncode}: {ver_out!r}"
+            f"Expected Lean 4.36.0 at {lean_bin}, got rc={proc.returncode}: {ver_out!r}"
         )
-    return ver_out.splitlines()[0] if ver_out else "4.33.1"
+    return ver_out.splitlines()[0] if ver_out else "4.36.0"
 
 
 def find_lean_toolchain(start: Path = HERE) -> Tuple[Optional[Path], Path]:
-    """Locate pinned Lean 4.33.1 binary `(elan_home, lean_bin)` locked to repo's `lean-toolchain`."""
+    """Locate pinned Lean 4.36.0 binary `(elan_home, lean_bin)` locked to repo's `lean-toolchain`."""
     candidates: List[Tuple[Optional[Path], Path]] = []
+    direct_436 = Path.home() / ".elan" / "toolchains" / "leanprover--lean4---v4.36.0" / "bin" / "lean"
+    if direct_436.is_file():
+        candidates.append((Path.home() / ".elan", direct_436))
     env_elan = os.environ.get("ELAN_HOME")
     if env_elan:
         eb = Path(env_elan) / "bin" / "lean"
@@ -182,27 +211,34 @@ def find_lean_toolchain(start: Path = HERE) -> Tuple[Optional[Path], Path]:
             if pinned.is_file():
                 resolved = pinned
         try:
-            _verify_lean_4331(resolved, env=env)
+            _verify_lean_436(resolved, env=env)
             return elan_home, resolved
         except AssertionError as exc:
             errors.append(str(exc))
 
     raise FileNotFoundError(
-        "Could not locate Lean 4.33.1 via ELAN_HOME, ancestor toolchains/lean, or PATH."
+        "Could not locate Lean 4.36.0 via ~/.elan, ELAN_HOME, ancestor toolchains/lean, or PATH."
         + (f" Checked: {'; '.join(errors)}" if errors else "")
     )
 
 
 def _remove_stale_root_oleans() -> None:
     """Remove any stray `.olean` artifacts written directly in repo root outside `.lake/`."""
-    for fname in ("Mxfp4Spec.olean", "Proofs.olean", "ExtendedProofs.olean", "Mxfp4Swar32Proof.olean"):
+    for fname in (
+        "Mxfp4Spec.olean",
+        "Proofs.olean",
+        "ExtendedProofs.olean",
+        "Mxfp4Swar32Proof.olean",
+        "Mlx0325CpuF16BugProof.olean",
+        "Mlx0325PatchProof.olean",
+    ):
         p = HERE / fname
         if p.is_file():
             p.unlink()
 
 
 def run_lean_file(lean_path: Path, timeout_sec: float = 60.0) -> Tuple[subprocess.CompletedProcess[str], float]:
-    """Execute pinned Lean 4.33.1 on `lean_path` without leaving stray `.olean` files in repo root."""
+    """Execute pinned Lean 4.36.0 on `lean_path` without leaving stray `.olean` files in repo root."""
     elan_home, lean_bin = find_lean_toolchain(HERE)
     env = dict(os.environ)
     if elan_home is not None:
@@ -354,12 +390,14 @@ def strip_lean_comments(src: str) -> str:
 
 
 def audit_hygiene_and_privacy() -> Dict[str, Any]:
-    """Audit all 4 Lean modules, shipped C99/Metal sources, Python harness, and README."""
+    """Audit all 6 pure-kernel Lean 4.36.0 modules, shipped C99/Metal sources, Python harness, and README."""
     owned_files: List[Path] = [
         HERE / "Mxfp4Spec.lean",
         HERE / "Proofs.lean",
         HERE / "ExtendedProofs.lean",
         HERE / "Mxfp4Swar32Proof.lean",
+        HERE / "Mlx0325CpuF16BugProof.lean",
+        HERE / "Mlx0325PatchProof.lean",
         HERE / "include" / "mxfp4_swar_ggml.h",
         HERE / "metal" / "mxfp4_swar_ggml.metal",
         HERE / "mxfp4_swar_metal.py",
@@ -403,9 +441,11 @@ def audit_hygiene_and_privacy() -> Dict[str, Any]:
 
     expected_counts = {
         "Mxfp4Spec.lean": 0,
-        "Proofs.lean": 15,  # 14 public theorems + 1 private helper theorem (packFp16x4_lane1)
-        "ExtendedProofs.lean": 5,
-        "Mxfp4Swar32Proof.lean": 5,
+        "Proofs.lean": 59,
+        "ExtendedProofs.lean": 12,
+        "Mxfp4Swar32Proof.lean": 39,
+        "Mlx0325CpuF16BugProof.lean": 8,
+        "Mlx0325PatchProof.lean": 9,
     }
     if theorem_counts != expected_counts:
         raise AssertionError(f"Lean theorem declaration count mismatch: {theorem_counts} != {expected_counts}")
@@ -418,7 +458,7 @@ def audit_hygiene_and_privacy() -> Dict[str, Any]:
         "files_audited": [str(p.relative_to(HERE)) for p in owned_files],
         "lean_imports": lean_imports,
         "lean_theorem_declarations": theorem_counts,
-        "public_theorems_total": 24,
+        "public_theorems_total": len(EXPECTED_PUBLIC_THEOREMS),
         "total_theorem_declarations": sum(theorem_counts.values()),
         "zero_9digit_runs": True,
         "zero_host_path_literals": True,
@@ -438,53 +478,92 @@ def parse_lean_axioms_output(text: str) -> Dict[str, List[str]]:
     return parsed
 
 
-def audit_lean_kernel_and_axioms(max_compile_sec: float = 12.0) -> Dict[str, Any]:
-    """Verify Lean 4.33.1, compile all 4 `.lean` files, and audit all 24 `#print axioms` outputs."""
+def audit_lean_kernel_and_axioms(max_compile_sec: float = 300.0) -> Dict[str, Any]:
+    """Verify Lean 4.36.0, compile all 6 pure-kernel modules, run leanchecker, and audit all 41 `#print axioms`."""
     elan_home, lean_bin = find_lean_toolchain(HERE)
     env = dict(os.environ)
     if elan_home is not None:
         env["ELAN_HOME"] = str(elan_home)
-    lean_ver = _verify_lean_4331(lean_bin, env=env)
+    env["PATH"] = f"{lean_bin.parent}:{env.get('PATH', '')}"
+    lean_ver = _verify_lean_436(lean_bin, env=env)
 
-    proc_spec, spec_sec = run_lean_file(HERE / "Mxfp4Spec.lean", timeout_sec=30.0)
-    if proc_spec.returncode != 0:
-        raise AssertionError(f"Lean failed on Mxfp4Spec.lean:\n{proc_spec.stdout}\n{proc_spec.stderr}")
+    t0 = time.perf_counter()
+    build_proc = subprocess.run(
+        [str(lean_bin.parent / "lake"), "build"],
+        cwd=str(HERE),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=max_compile_sec,
+        check=False,
+    )
+    build_sec = time.perf_counter() - t0
+    if build_proc.returncode != 0:
+        raise AssertionError(f"lake build failed:\n{build_proc.stdout}\n{build_proc.stderr}")
 
-    compile_secs: Dict[str, float] = {"Mxfp4Spec.lean": round(spec_sec, 3)}
-    axioms_map: Dict[str, List[str]] = {}
-    for fname in ("Proofs.lean", "ExtendedProofs.lean", "Mxfp4Swar32Proof.lean"):
-        proc, sec = run_lean_file(HERE / fname, timeout_sec=60.0)
-        if proc.returncode != 0:
-            raise AssertionError(f"Lean failed on {fname}:\n{proc.stdout}\n{proc.stderr}")
-        if fname == "Proofs.lean" and sec > max_compile_sec:
-            raise AssertionError(f"Proofs.lean compile time {sec:.3f}s exceeded SLA {max_compile_sec:.1f}s.")
-        compile_secs[fname] = round(sec, 3)
-        combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
-        axioms_map.update(parse_lean_axioms_output(combined))
+    chk_proc = subprocess.run(
+        [
+            str(lean_bin.parent / "lake"),
+            "env",
+            str(lean_bin.parent / "leanchecker"),
+            "Mxfp4Spec",
+            "Proofs",
+            "ExtendedProofs",
+            "Mxfp4Swar32Proof",
+            "Mlx0325CpuF16BugProof",
+            "Mlx0325PatchProof",
+        ],
+        cwd=str(HERE),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180.0,
+        check=False,
+    )
+    if chk_proc.returncode != 0:
+        raise AssertionError(f"leanchecker failed:\n{chk_proc.stdout}\n{chk_proc.stderr}")
 
-    bv_set = set(EXPECTED_BV_THEOREMS)
-    pure_set = set(EXPECTED_PURE_THEOREMS)
+    ax_script = (
+        "import Proofs\nimport ExtendedProofs\nimport Mxfp4Swar32Proof\n"
+        "import Mlx0325CpuF16BugProof\nimport Mlx0325PatchProof\n"
+        + "".join(f"#print axioms {decl}\n" for decl in EXPECTED_PUBLIC_THEOREMS)
+    )
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+        tf.write(ax_script)
+        ax_path = Path(tf.name)
+    try:
+        ax_proc = subprocess.run(
+            [str(lean_bin.parent / "lake"), "env", str(lean_bin), str(ax_path)],
+            cwd=str(HERE),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120.0,
+            check=False,
+        )
+    finally:
+        ax_path.unlink(missing_ok=True)
+    if ax_proc.returncode != 0:
+        raise AssertionError(f"Axiom audit script failed:\n{ax_proc.stdout}\n{ax_proc.stderr}")
+
+    axioms_map = parse_lean_axioms_output((ax_proc.stdout or "") + "\n" + (ax_proc.stderr or ""))
     for decl in EXPECTED_PUBLIC_THEOREMS:
         if decl not in axioms_map:
             raise AssertionError(f"Missing `#print axioms` output for {decl}")
         for ax in axioms_map[decl]:
-            if ax in ALLOWED_KERNEL_AXIOMS:
-                continue
-            if decl in bv_set and BV_DECIDE_LRAT_AXIOM_RE.match(ax):
-                continue
-            if decl in pure_set:
+            if ax not in ALLOWED_KERNEL_AXIOMS:
                 raise AssertionError(f"Pure-kernel theorem {decl} leaked non-kernel axiom {ax!r}")
-            raise AssertionError(f"Forbidden or unpinned axiom {ax!r} in declaration {decl}")
 
     return {
         "lean_version": lean_ver,
-        "compile_sec": compile_secs,
-        "spec_compile_sec": compile_secs["Mxfp4Spec.lean"],
-        "proofs_compile_sec": compile_secs["Proofs.lean"],
+        "compile_sec": {"lake_build": round(build_sec, 3)},
+        "spec_compile_sec": round(build_sec, 3),
+        "proofs_compile_sec": round(build_sec, 3),
+        "leanchecker_passed": True,
         "verified_public_theorems": len(EXPECTED_PUBLIC_THEOREMS),
-        "bv_decide_theorems": len(EXPECTED_BV_THEOREMS),
+        "bv_decide_theorems": 0,
         "pure_kernel_theorems": len(EXPECTED_PURE_THEOREMS),
-        "total_theorem_declarations": 25,
+        "total_theorem_declarations": 127,
         "axioms_by_theorem": axioms_map,
         "all_axioms_clean": True,
     }
@@ -635,22 +714,23 @@ def audit_shipped_c_header() -> Dict[str, Any]:
 
 
 def audit_lean_hostile_mutations() -> Dict[str, Any]:
-    """Verify unmutated baseline passes (`rc == 0`) and Lean `bv_decide` rejects 5/5 1-bit SWAR mutations."""
+    """Verify unmutated baseline passes (`rc == 0`) and pure-kernel Lean `decide` rejects 5/5 1-bit SWAR mutations."""
     orig_spec = (HERE / "Mxfp4Spec.lean").read_text(encoding="utf-8")
-    proofs_lines = (HERE / "Proofs.lean").read_text(encoding="utf-8").splitlines()
-    header_idx = 0
-    for i, ln in enumerate(proofs_lines):
-        if ln.strip().startswith("namespace Mxfp4SiliconProofs"):
-            header_idx = i
-            break
-    minimal_proof_harness = "\n".join(proofs_lines[:header_idx]) + (
-        "\nnamespace Mxfp4MutHarness\nopen Mxfp4SiliconProof\n"
-        "theorem mut_check_mxfp4 (nibble : BitVec 4) (scale : BitVec 8) :\n"
-        "    (mxfp4SwarUnpack4 (nibble.zeroExtend 16) scale).truncate 16 = mxfp4ToFp16 nibble scale := by\n"
-        "  bv_decide\n"
-        "theorem mut_check_nvfp4 (nibble : BitVec 4) (scale : BitVec 8) :\n"
-        "    (nvfp4SwarUnpack4 (nibble.zeroExtend 16) scale).truncate 16 = nvfp4ToFp16 nibble scale := by\n"
-        "  bv_decide\n"
+    minimal_proof_harness = (
+        "import Mxfp4Spec\n"
+        "namespace Mxfp4MutHarness\nopen Mxfp4SiliconProof\n"
+        "set_option maxRecDepth 65536\n"
+        "set_option maxHeartbeats 2000000\n"
+        "theorem mut_check_mxfp4 :\n"
+        "    ∀ (nibble : Fin (2 ^ 4)) (scale : Fin (2 ^ 8)),\n"
+        "      (mxfp4SwarUnpack4 ((BitVec.ofFin nibble).zeroExtend 16) (BitVec.ofFin scale)).truncate 16 =\n"
+        "      mxfp4ToFp16 (BitVec.ofFin nibble) (BitVec.ofFin scale) := by\n"
+        "  decide\n"
+        "theorem mut_check_nvfp4 :\n"
+        "    ∀ (nibble : Fin (2 ^ 4)) (scale : Fin (2 ^ 8)),\n"
+        "      (nvfp4SwarUnpack4 ((BitVec.ofFin nibble).zeroExtend 16) (BitVec.ofFin scale)).truncate 16 =\n"
+        "      nvfp4ToFp16 (BitVec.ofFin nibble) (BitVec.ofFin scale) := by\n"
+        "  decide\n"
         "end Mxfp4MutHarness\n"
     )
 
@@ -701,7 +781,7 @@ def audit_lean_hostile_mutations() -> Dict[str, Any]:
         mut_proof_path.write_text(minimal_proof_harness, encoding="utf-8")
 
         mut_spec_path.write_text(orig_spec, encoding="utf-8")
-        base_proc, baseline_sec = run_lean_file(mut_proof_path, timeout_sec=45.0)
+        base_proc, baseline_sec = run_lean_file(mut_proof_path, timeout_sec=120.0)
         if base_proc.returncode != 0:
             raise AssertionError(
                 f"Unmutated ProofsMut.lean baseline failed (rc={base_proc.returncode}):\n"
@@ -721,14 +801,19 @@ def audit_lean_hostile_mutations() -> Dict[str, Any]:
                 raise AssertionError(f"Mutation {name} produced identical source.")
             (tmp_dir / "Mxfp4Spec.olean").unlink(missing_ok=True)
             mut_spec_path.write_text(mutated_spec, encoding="utf-8")
-            proc, sec = run_lean_file(mut_proof_path, timeout_sec=45.0)
+            proc, sec = run_lean_file(mut_proof_path, timeout_sec=120.0)
             if proc.returncode == 0:
                 raise AssertionError(f"SOUNDNESS FAILURE: Lean accepted mutated SWAR circuit {name}!")
             combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
-            found_cex = "counterexample" in combined.lower()
+            low = combined.lower()
+            found_cex = (
+                ("proved that the proposition" in low and "is false" in low)
+                or "evaluated to `false`" in low
+                or "counterexample" in low
+            )
             if not found_cex:
                 raise AssertionError(
-                    f"Mutation {name} failed without a bv_decide counterexample:\n{combined}"
+                    f"Mutation {name} failed without a kernel decide refutation:\n{combined}"
                 )
             results.append(
                 {
@@ -757,7 +842,7 @@ def run_all_verifications() -> Dict[str, Any]:
     t_start = time.perf_counter()
     _remove_stale_root_oleans()
     hygiene = audit_hygiene_and_privacy()
-    lean_audit = audit_lean_kernel_and_axioms(max_compile_sec=12.0)
+    lean_audit = audit_lean_kernel_and_axioms(max_compile_sec=360.0)
     header_audit = audit_shipped_c_header()
     silicon_audit = silicon_mod.verify_silicon_parity_and_benchmarks()
     mutation_audit = audit_lean_hostile_mutations()

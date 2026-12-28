@@ -1,4 +1,4 @@
-# `mxfp4_silicon_proof` — Machine-Checked OCP `MXFP4` & `NVFP4` SWAR Arithmetic and Differential Conformance Proofs (Lean 4.33.1)
+# `mxfp4_silicon_proof` — Machine-Checked OCP `MXFP4` & `NVFP4` SWAR Arithmetic and Differential Conformance Proofs (Lean 4.36.0 Pure Kernel)
 
 > **Interactive Fault Map (Live):** [The Red Wall — 244 Apple MLX 0.32.5 MXFP4 CPU FP16 Faults](https://biosxdelirium.github.io/mxfp4-silicon-proof/) · **10-Second Local Check on Any Mac (zero manual venv setup with `uvx`, or pipe into any Python that has `mlx`):**
 > ```bash
@@ -9,7 +9,7 @@
 > curl -fsSL https://raw.githubusercontent.com/BIOSxDELIRIUM/mxfp4-silicon-proof/main/mxfp4_audit.py | python3 -
 > ```
 
-Formal **Lean 4.33.1** bit-vector specification and machine-checked verification (**25 theorems** total: **24 public theorems** across `Proofs.lean`, `ExtendedProofs.lean`, and `Mxfp4Swar32Proof.lean` plus `1` `private theorem packFp16x4_lane1` in `Proofs.lean`; `0 sorry`, `0` custom `axiom`, `0` user-invoked `native_decide`) paired with zero-LUT, zero-branch C99/ARM64 and Apple Metal SWAR decoders and differential conformance testing for **OCP Microscaling (`MX`) v1.0** (`E2M1 × E8M0`) and signed **`FP8-E4M3` `NVFP4`** (`E2M1 × FP8-E4M3`).
+Formal **Lean 4.36.0 pure-kernel** bit-vector specification and machine-checked verification (**41 public theorems** across `Proofs.lean`, `ExtendedProofs.lean`, `Mxfp4Swar32Proof.lean`, `Mlx0325CpuF16BugProof.lean`, and `Mlx0325PatchProof.lean`; `0 sorry`, `0` custom `axiom`, `0 bv_decide`, `0 native_decide`, `warningAsError = true`, zero external dependencies) paired with zero-LUT, zero-branch C99/ARM64 and Apple Metal SWAR decoders and differential conformance testing for **OCP Microscaling (`MX`) v1.0** (`E2M1 × E8M0`) and signed **`FP8-E4M3` `NVFP4`** (`E2M1 × FP8-E4M3`).
 
 **Still present in MLX 0.33.0** (released 18 December 2026). Measured on 22 December 2026 on an Apple M5 Pro: the same 244 of 4,096 `mxfp4` inputs and 1,350 of 65,536 `mxfp8` inputs differ on the CPU FP16 path. A plain GPU call is exact, but `mx.vmap` on the GPU runs the same fallback and shows the same faults. These are edge cases: in the published gpt-oss-20b weights all 597 million scale bytes lie between 115 and 136, where every value is decoded correctly. [Audit report](artifacts/mlx_0330_audit.json)
 
@@ -45,44 +45,38 @@ Sub-byte microscaling binary formats (`MXFP4`, `NVFP4`) are used across compress
 
 ## 2. Explicit Trusted Computing Base (TCB) & `#print axioms` Disclosure
 
-This repository enforces **`0 sorry`**, **`0` custom `axiom` declarations**, and **`0` user-invoked `native_decide`**. Every public theorem's exact dependency footprint is verified directly via `#print axioms` in Lean 4.33.1 by `verify_all.py`:
+This repository enforces **`0 sorry`**, **`0` custom `axiom` declarations**, **`0 bv_decide`**, and **`0 native_decide`** under **Lean `v4.36.0`** (`warningAsError = true`, zero external dependencies). All **41 public theorems** (the 24 SWAR/format theorems across `Proofs.lean`, `ExtendedProofs.lean`, and `Mxfp4Swar32Proof.lean` plus 17 MLX 0.32.5 bug and patch theorems across `Mlx0325CpuF16BugProof.lean` and `Mlx0325PatchProof.lean`) are discharged exclusively inside Lean's foundational kernel, with `#print axioms` strictly within `[propext, Classical.choice, Quot.sound]` (zero `_native.bv_decide.ax_*`, zero `Lean.ofReduceBool`, zero `Lean.trustCompiler`) and independently re-checked by `leanchecker`. (`pure_kernel_lean436/` retains an identical copy for backward-compatible links.)
 
-- **14 Universal Bit-Vector Theorems via `Std.Tactic.BVDecide` (`_native.bv_decide.ax_1_5` / `Lean.trustCompiler` TCB):**
-  Bit-blasted SAT proofs verified by Lean 4's compiled LRAT reflection checker (`#print axioms` reports `[propext, Classical.choice, Quot.sound, <thm>._native.bv_decide.ax_1_5]`):
-  - **`Proofs.lean` (`7` public declarations):**
+- **24 Public Pure-Kernel SWAR & Format Theorems (`Proofs.lean` 14, `ExtendedProofs.lean` 5, `Mxfp4Swar32Proof.lean` 5):**
+  - **`Proofs.lean` (`14` public declarations — `[propext, Classical.choice, Quot.sound]` or subset):**
     1. `Mxfp4SiliconProofs.mxfp4_swar_lane0_eq`
     2. `Mxfp4SiliconProofs.mxfp4_swar_lane_homomorphism`
     3. `Mxfp4SiliconProofs.mxfp4_swar_unpack4_universal_bit_identity`
     4. `Mxfp4SiliconProofs.nvfp4_swar_lane0_eq`
     5. `Mxfp4SiliconProofs.nvfp4_swar_lane_homomorphism`
     6. `Mxfp4SiliconProofs.nvfp4_swar_unpack4_universal_bit_identity`
-    7. `Mxfp4SiliconProofs.mxfp4_swar_zero_cross_lane_interference` *(transitively via `mxfp4_swar_unpack4_universal_bit_identity`)*
-  - **`ExtendedProofs.lean` (`5` public declarations):**
-    8. `Mxfp4ExtendedProofs.nvfp4_swar_zero_cross_lane_interference`
-    9. `Mxfp4ExtendedProofs.mxfp4_sign_flip_equivariance`
-    10. `Mxfp4ExtendedProofs.nvfp4_sign_flip_equivariance`
-    11. `Mxfp4ExtendedProofs.mxfp4_positive_magnitude_monotone`
-    12. `Mxfp4ExtendedProofs.ggml_split_half_repack_bijection` *(pointwise `BitVec 32 -> BitVec 16` extraction equality, not `Function.Bijective`)*
-  - **`Mxfp4Swar32Proof.lean` (`2` public declarations):**
-    13. `Mxfp4Swar32Proof.mxfp4_swar32_unpack2_universal_bit_identity`
-    14. `Mxfp4Swar32Proof.mxfp4_swar32_zero_cross_lane_interference`
-
-- **10 Public Pure-Kernel Theorems + 1 Private Pure-Kernel Helper (Zero `_native.bv_decide.ax_*`, Zero `Lean.ofReduceBool`, Zero `Lean.trustCompiler`):**
-  Discharged exclusively within Lean's foundational kernel:
-  - **`Proofs.lean` — 4 Corner Laws + 1 Private Helper:**
-    15. `Mxfp4SiliconProofs.mxfp4_signed_zero_exact` — `[propext, Classical.choice, Quot.sound]`
-    16. `Mxfp4SiliconProofs.mxfp4_nan_scale_canonical` — `[propext, Classical.choice, Quot.sound]`
-    17. `Mxfp4SiliconProofs.nvfp4_nan_and_max_finite_exact` — `[propext, Classical.choice, Quot.sound]`
-    18. `Mxfp4SiliconProofs.mxfp4_subnormal_rne_ties_exact` — `[propext, Quot.sound]`
-    - *(Private helper)* `Mxfp4SiliconProofs.packFp16x4_lane1` — `[propext, Quot.sound]`
-  - **`Proofs.lean` — 3 Classic SWAR Bug Falsifiers:**
-    19. `Mxfp4SiliconProofs.bug1_subnormal_e2m1_and_fp16_denormal_clobber` — `[propext, Quot.sound]`
-    20. `Mxfp4SiliconProofs.bug2_e8m0_nan_scale_wraps_to_finite` — `[propext, Quot.sound]`
-    21. `Mxfp4SiliconProofs.bug3_unmasked_swar_cross_lane_carry_flips_sign` — `[propext, Quot.sound]`
-  - **`Mxfp4Swar32Proof.lean` — 3 Isolated Production-Bug Witnesses (`[propext, Quot.sound]`):**
-    22. `Mxfp4Swar32Proof.bug_mlx_0_32_4_e8m0_0xff_is_bf16_pos_inf` — `[propext, Quot.sound]`
-    23. `Mxfp4Swar32Proof.bug_llamacpp_b12631_mxfp4_0xff_finite_2pow127` — `[propext, Quot.sound]` *(isolated model clamps `scale < 2`)*
-    24. `Mxfp4Swar32Proof.bug_llamacpp_b12631_nvfp4_0x7f_zero_and_0xff_phantom_480` — `[propext, Quot.sound]` *(isolated model simplifies `e == 0` subnormals to `0x1800`)*
+    7. `Mxfp4SiliconProofs.mxfp4_swar_zero_cross_lane_interference`
+    8. `Mxfp4SiliconProofs.mxfp4_signed_zero_exact`
+    9. `Mxfp4SiliconProofs.mxfp4_nan_scale_canonical`
+    10. `Mxfp4SiliconProofs.nvfp4_nan_and_max_finite_exact`
+    11. `Mxfp4SiliconProofs.mxfp4_subnormal_rne_ties_exact`
+    12. `Mxfp4SiliconProofs.bug1_subnormal_e2m1_and_fp16_denormal_clobber`
+    13. `Mxfp4SiliconProofs.bug2_e8m0_nan_scale_wraps_to_finite`
+    14. `Mxfp4SiliconProofs.bug3_unmasked_swar_cross_lane_carry_flips_sign`
+  - **`ExtendedProofs.lean` (`5` public declarations — `[propext, Classical.choice, Quot.sound]`):**
+    15. `Mxfp4ExtendedProofs.nvfp4_swar_zero_cross_lane_interference`
+    16. `Mxfp4ExtendedProofs.mxfp4_sign_flip_equivariance`
+    17. `Mxfp4ExtendedProofs.nvfp4_sign_flip_equivariance`
+    18. `Mxfp4ExtendedProofs.mxfp4_positive_magnitude_monotone`
+    19. `Mxfp4ExtendedProofs.ggml_split_half_repack_bijection` *(pointwise `BitVec 32 -> BitVec 16` extraction equality, not `Function.Bijective`)*
+  - **`Mxfp4Swar32Proof.lean` (`5` public declarations — `[propext, Classical.choice, Quot.sound]`):**
+    20. `Mxfp4Swar32Proof.mxfp4_swar32_unpack2_universal_bit_identity`
+    21. `Mxfp4Swar32Proof.mxfp4_swar32_zero_cross_lane_interference`
+    22. `Mxfp4Swar32Proof.bug_mlx_0_32_4_e8m0_0xff_is_bf16_pos_inf`
+    23. `Mxfp4Swar32Proof.bug_llamacpp_b12631_mxfp4_0xff_finite_2pow127` *(isolated model clamps `scale < 2`)*
+    24. `Mxfp4Swar32Proof.bug_llamacpp_b12631_nvfp4_0x7f_zero_and_0xff_phantom_480` *(isolated model simplifies `e == 0` subnormals to `0x1800`)*
+- **17 Public Pure-Kernel MLX 0.32.5 Bug & Float32-Patch Theorems (`Mlx0325CpuF16BugProof.lean` 8, `Mlx0325PatchProof.lean` 9 — `[propext, Classical.choice, Quot.sound]`):**
+  See [pure_kernel_lean436/README.md](pure_kernel_lean436/README.md) for the itemized MLX 0.32.5 theorem list and executable matrix checks.
 
 ---
 
@@ -106,11 +100,11 @@ All bit-vector conversions implement **IEEE-754-2019 Binary16 `roundTiesToEven` 
 
 Rather than table gathers (`tbl` / shared-memory LUTs) or per-lane shift branches, `mxfp4SwarUnpack4` (4 lanes in `uint64_t`) and `mxfp4Swar32Unpack2` (2 lanes in `uint32_t`) exploit uniform twice-magnitude decomposition across packed lanes with borrow-free per-lane masking (`swarMask16(b) = ((b << 15) - b) | (b << 15)`):
 
-- **Layer 1 (Hygiene & Privacy):** Audits all 4 `.lean` files, `include/mxfp4_swar_ggml.h`, `metal/mxfp4_swar_ggml.metal`, `mxfp4_swar_metal.py`, `verify_all.py`, and `README.md` for zero `sorry` / `native_decide` / custom `axiom`, strict import allowlists, `25` Lean `theorem` declarations (`24` public + `1` private), zero `>= 9`-digit runs, zero host user path literals, and zero `__pycache__`.
-- **Layer 2 (Lean 4.33.1 Kernel & Axiom Audit):** Compiles all 4 `.lean` modules (`< 12.0s` cold compile SLA on `Proofs.lean`) and validates all `24` public `#print axioms` outputs (`14` `_native.bv_decide.ax_*` + `10` pure-kernel).
+- **Layer 1 (Hygiene & Privacy):** Audits all 6 `.lean` proof modules (`Mxfp4Spec.lean`, `Proofs.lean`, `ExtendedProofs.lean`, `Mxfp4Swar32Proof.lean`, `Mlx0325CpuF16BugProof.lean`, `Mlx0325PatchProof.lean`), `include/mxfp4_swar_ggml.h`, `metal/mxfp4_swar_ggml.metal`, `mxfp4_swar_metal.py`, `verify_all.py`, and `README.md` for zero `sorry` / `bv_decide` / `native_decide` / custom `axiom`, strict import allowlists, `127` Lean `theorem` declarations (`41` public + `86` private helpers), zero `>= 9`-digit runs, zero host user path literals, and zero `__pycache__`.
+- **Layer 2 (Lean 4.36.0 Pure-Kernel & Axiom Audit):** Runs `lake build` and independent kernel re-checker `lake env leanchecker` across all 6 `.lean` modules and validates all `41` public `#print axioms` outputs strictly within `[propext, Classical.choice, Quot.sound]` (`0` `bv_decide`, `0` `native_decide`, `0` `Lean.trustCompiler`).
 - **Layer 3 (Shipped C99 Header & ARM64 Mach-O Disassembly Audit):** Compiles `include/mxfp4_swar_ggml.h` with `clang -O3 -std=c99 -Wall -Wextra -Werror` and checks all `4,096` `MXFP4` + `4,096` `NVFP4` scalar states, `131,072` mixed-lane packed4 blocks per format, and split-half helpers; audits `/usr/bin/otool -tv` on `mxfp4_swar_metal.py`'s `_mxfp4_swar_unpack4_u64` (`121` instructions, `0` branches, `0` memory loads) and `_nvfp4_swar_unpack4_u64` (`110` instructions, `0` branches, `0` memory loads).
 - **Layer 4 (Exhaustive Bit-Parity & Hardware Benchmarks):** Sweeps all `4,096` `MXFP4` + `4,096` `NVFP4` scalar states plus `262,144` packed 4-lane blocks (`1,048,576` lanes) on `mxfp4_swar_metal.py`'s ARM64 CPU and Apple M5 Pro Metal GPU kernels (`0` bit mismatches).
-- **Layer 5 (Hostile 1-Bit Mutation Matrix):** Applies `5 / 5` single-bit (`Hamming distance == 1`) mutations to `Mxfp4Spec.lean` after verifying the unmutated baseline passes (`rc == 0`), confirming Lean `bv_decide` rejects all `5 / 5` with explicit counterexamples.
+- **Layer 5 (Hostile 1-Bit Mutation Matrix):** Applies `5 / 5` single-bit (`Hamming distance == 1`) mutations to `Mxfp4Spec.lean` after verifying the unmutated baseline passes (`rc == 0`), confirming Lean 4.36.0 pure-kernel `decide` rejects all `5 / 5` with explicit refutations.
 
 ### Measured Apple M5 Pro Hardware Summary
 
@@ -128,9 +122,12 @@ Rather than table gathers (`tbl` / shared-memory LUTs) or per-lane shift branche
 
 ```bash
 lake build
+lake env leanchecker Mxfp4Spec Proofs ExtendedProofs Mxfp4Swar32Proof Mlx0325CpuF16BugProof Mlx0325PatchProof
 lake env lean Proofs.lean
 lake env lean ExtendedProofs.lean
 lake env lean Mxfp4Swar32Proof.lean
+lake env lean Mlx0325CpuF16BugProof.lean
+lake env lean Mlx0325PatchProof.lean
 PYTHONDONTWRITEBYTECODE=1 python3 -B verify_all.py
 ```
 
@@ -139,6 +136,6 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B verify_all.py
 ## 6. Artifact Provenance & License
 
 - **License:** MIT License ([LICENSE](LICENSE)), Copyright (c) 2026 Ernesto (BIOS Research Lab).
-- **Provenance & Scope:** This is an open-source, standalone formal verification and deterministic arithmetic library with zero external agent-framework dependencies. Earlier specification drafting and verification scripts incorporated AI coding assistance; all formal claims are mechanically verified by Lean 4.33.1 (`lake build` / `#print axioms`) and deterministic hardware/Python verification suites. Upstream runtime bug fixes for external libraries are maintained separately from this repository.
+- **Provenance & Scope:** This is an open-source, standalone formal verification and deterministic arithmetic library with zero external agent-framework dependencies. Earlier specification drafting and verification scripts incorporated AI coding assistance; all formal claims are mechanically verified by Lean 4.36.0 (`lake build` / `leanchecker` / `#print axioms`) and deterministic hardware/Python verification suites. Upstream runtime bug fixes for external libraries are maintained separately from this repository.
 - **AI use in the MLX 0.33.0 audit:** The run and the note above were made by an AI agent of the lab on 2026-12-22. The five-line script and `mxfp4-audit` reproduce every number.
 - **AI use in the MLX 0.32.5 patch work:** The patch, its two tests, `pr_patches/verify_mlx_fp_dequantize.py`, `pr_patches/bench_cpu_dequantize.py`, `pure_kernel_lean436/Mlx0325PatchProof.lean`, `pure_kernel_lean436/CheckMlx0325Patch.lean` and the verification notes dated 2026-12-11 were written by an AI coding assistant (Claude) and checked by the commands in `artifacts/mlx_0325_patch_verification.md`. The commit carries a `Co-Authored-By` trailer.
